@@ -24,6 +24,9 @@ const (
 )
 
 // UnaryAPI is a client for the API
+// requestTimeout bounds each HTTP request to Yahoo (trackpf addition).
+const requestTimeout = 15 * time.Second
+
 type UnaryAPI struct {
 	client            *http.Client
 	baseURL           string
@@ -65,6 +68,8 @@ type sessionCookie struct {
 func NewUnaryAPI(config Config) *UnaryAPI {
 	// Create client with limited redirects
 	client := &http.Client{
+		// trackpf: upstream had no timeout, so a stalled connection hung the poller.
+		Timeout: requestTimeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 1 {
 				return http.ErrUseLastResponse
@@ -232,6 +237,13 @@ func (u *UnaryAPI) GetCurrencyRates(fromCurrencies []string, toCurrency string) 
 }
 
 func (u *UnaryAPI) getQuotes(symbols []string, fields []string) (Response, error) {
+	return u.getQuotesAttempt(symbols, fields, true)
+}
+
+// trackpf: upstream retried recursively after every session refresh, so an API
+// that keeps answering 4xx (e.g. rate limiting) caused unbounded recursion and
+// a hung caller. Retry at most once.
+func (u *UnaryAPI) getQuotesAttempt(symbols []string, fields []string, allowRetry bool) (Response, error) {
 
 	// Reuse a session shared by other instances when one is cached, so the first
 	// request is authenticated and the session handshake can be skipped.
@@ -288,6 +300,10 @@ func (u *UnaryAPI) getQuotes(symbols []string, fields []string) (Response, error
 
 	// Handle not ok responses
 	if resp.StatusCode >= 400 {
+		if !allowRetry {
+			return Response{}, fmt.Errorf("unexpected response after session refresh: %d", resp.StatusCode)
+		}
+
 		// Try to refresh session and retry once
 		if err := u.refreshSession(); err != nil {
 			return Response{}, fmt.Errorf("session refresh failed: %w", err)
@@ -297,7 +313,7 @@ func (u *UnaryAPI) getQuotes(symbols []string, fields []string) (Response, error
 		u.saveSessionToCache()
 
 		// Retry request with refreshed session
-		return u.getQuotes(symbols, fields)
+		return u.getQuotesAttempt(symbols, fields, false)
 	}
 
 	// Handle unexpected responses

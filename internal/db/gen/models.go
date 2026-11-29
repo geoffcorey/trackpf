@@ -4,13 +4,59 @@
 
 package gen
 
+import (
+	"database/sql"
+)
+
 type KvCache struct {
 	Key       string `json:"key"`
 	Value     []byte `json:"value"`
 	ExpiresAt int64  `json:"expires_at"`
 }
 
+type Lot struct {
+	ID          int64          `json:"id"`
+	PortfolioID int64          `json:"portfolio_id"`
+	Symbol      string         `json:"symbol"`
+	Quantity    string         `json:"quantity"`
+	UnitCost    string         `json:"unit_cost"`
+	FixedCost   string         `json:"fixed_cost"`
+	AcquiredOn  sql.NullString `json:"acquired_on"`
+	Notes       string         `json:"notes"`
+	CreatedAt   string         `json:"created_at"`
+}
+
+type Portfolio struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Position  int64  `json:"position"`
+	CreatedAt string `json:"created_at"`
+}
+
 type Setting struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
+}
+
+type Symbol struct {
+	Symbol     string `json:"symbol"`
+	Source     string `json:"source"`
+	Name       string `json:"name"`
+	Exchange   string `json:"exchange"`
+	Currency   string `json:"currency"`
+	AssetClass string `json:"asset_class"`
+	UpdatedAt  string `json:"updated_at"`
+}
+
+type Watchlist struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Position  int64  `json:"position"`
+	CreatedAt string `json:"created_at"`
+}
+
+type WatchlistItem struct {
+	WatchlistID int64  `json:"watchlist_id"`
+	Symbol      string `json:"symbol"`
+	Position    int64  `json:"position"`
 }

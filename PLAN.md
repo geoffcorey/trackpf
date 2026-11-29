@@ -171,8 +171,8 @@ Native dialogs (Wails) are used for file pickers (import), delete confirmations,
 |---|---|---|
 | 0 | Scaffold: Wails v3 + React/Tailwind/shadcn, SQLite + goose + sqlc, Makefile, CI | **done** |
 | 1 | Port ticker core into `internal/ticker`, `internal/market` glue, `kv_cache` (SQLite) cache, live E2E test | **done** |
-| 2 | Schema + services for watchlists, portfolios and lots; symbol search; settings | next |
-| 3 | Quote engine + events; live watchlist and portfolio tables | |
+| 2 | Schema + services for watchlists, portfolios and lots; symbol search/verify; settings; CRUD UI (sidebar, watchlist, portfolio, lot dialog, settings) | **done** |
+| 3 | Quote engine + events; live watchlist and portfolio tables | next |
 | 4 | Dashboard, charts, history backfill + daily snapshots, ⌘K, ticker YAML/CSV import | |
 | 5 | Packaging: AppImage/.deb (nfpm) for Linux, then macOS .app/.dmg and Windows installer; app icon; GPL notice and About window | |
 

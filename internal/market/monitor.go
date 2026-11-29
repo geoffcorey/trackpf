@@ -14,6 +14,7 @@ type Endpoints struct {
 	YahooSessionRootURL    string
 	YahooSessionCrumbURL   string
 	YahooSessionConsentURL string
+	YahooSearchURL         string
 	CoinbaseBaseURL        string
 	CoinbaseStreamingURL   string
 }
@@ -25,6 +26,7 @@ func DefaultEndpoints() Endpoints {
 		YahooSessionRootURL:    "https://finance.yahoo.com",
 		YahooSessionCrumbURL:   "https://query2.finance.yahoo.com",
 		YahooSessionConsentURL: "https://consent.yahoo.com",
+		YahooSearchURL:         "https://query2.finance.yahoo.com/v1/finance/search",
 		CoinbaseBaseURL:        "https://api.coinbase.com",
 		CoinbaseStreamingURL:   "wss://ws-feed.exchange.coinbase.com",
 	}

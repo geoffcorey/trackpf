@@ -234,6 +234,27 @@ var _ = Describe("Unary", func() {
 					Expect(outputError).NotTo(HaveOccurred())
 				})
 
+				// trackpf: regression test for unbounded refresh/retry recursion.
+				When("the API still rejects the request after the session is refreshed", func() {
+					It("should return an error instead of refreshing again", func() {
+						appendQuote401(server, "NET")
+						appendRootSessionOK(server)
+						appendCrumb(server, "abc123")
+						server.AppendHandlers(
+							ghttp.CombineHandlers(
+								verifyRequest(server, "GET", "/v7/finance/quote", "symbols", "NET"),
+								ghttp.RespondWith(http.StatusTooManyRequests, ""),
+							),
+						)
+
+						outputSlice, _, outputError := client.GetAssetQuotes([]string{"NET"})
+						Expect(outputSlice).To(BeEmpty())
+						Expect(outputError).To(HaveOccurred())
+						Expect(outputError.Error()).To(ContainSubstring("after session refresh: 429"))
+						Expect(server.ReceivedRequests()).To(HaveLen(4))
+					})
+				})
+
 				When("the session was refreshed by the response code is unexpected", func() {
 					It("should return an error", func() {
 						// First, respond with 401 to trigger session refresh

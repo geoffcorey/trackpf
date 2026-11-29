@@ -52,14 +52,14 @@ func TestValuate(t *testing.T) {
 
 	aapl := bySymbol["AAPL"].Position
 	approx(t, "AAPL quantity", aapl.Quantity, 15)
-	approx(t, "AAPL value", aapl.Value, 3000)          // 15 * 200
-	approx(t, "AAPL cost", aapl.Cost, 1500+5+900+5)    // fixed cost on both lots
+	approx(t, "AAPL value", aapl.Value, 3000)       // 15 * 200
+	approx(t, "AAPL cost", aapl.Cost, 1500+5+900+5) // fixed cost on both lots
 	approx(t, "AAPL day change", aapl.DayChange.Amount, 30)
 
 	sap := bySymbol["SAP.DE"]
 	approx(t, "SAP price (USD)", sap.QuotePrice.Price, 110)
-	approx(t, "SAP value (USD)", sap.Position.Value, 440)  // 4 * 100 * 1.10
-	approx(t, "SAP cost (USD)", sap.Position.Cost, 396)    // 4 * 90 * 1.10
+	approx(t, "SAP value (USD)", sap.Position.Value, 440) // 4 * 100 * 1.10
+	approx(t, "SAP cost (USD)", sap.Position.Cost, 396)   // 4 * 90 * 1.10
 	if sap.Currency.ToCurrencyCode != "USD" {
 		t.Errorf("SAP currency = %q, want USD", sap.Currency.ToCurrencyCode)
 	}

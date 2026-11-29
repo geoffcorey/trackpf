@@ -22,5 +22,7 @@ export default defineConfig({
     // Embedded into the Go binary by main.go (//go:embed all:frontend/dist).
     outDir: 'dist',
     emptyOutDir: true,
+    // Loaded from disk inside the app, not over a network.
+    chunkSizeWarningLimit: 2000,
   },
 })

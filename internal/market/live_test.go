@@ -5,6 +5,7 @@
 package market
 
 import (
+	"errors"
 	"log"
 	"os"
 	"testing"
@@ -103,4 +104,38 @@ done:
 		t.Error("expected the Yahoo session/currency lookups to be cached in kv_cache")
 	}
 	t.Logf("kv_cache entries: %d", cached)
+}
+
+func TestLiveLookup(t *testing.T) {
+	ch, _ := newTestCache(t)
+	l := NewLookup(ch, Endpoints{})
+	ctx := t.Context()
+
+	for _, s := range []string{"aapl", "SAP.DE", "VOO", "BTC-USD", "BTC.CB", "EURUSD=X"} {
+		info, err := l.Verify(ctx, s)
+		if err != nil {
+			t.Errorf("Verify(%q): %v", s, err)
+			continue
+		}
+		t.Logf("verify %-9s → %+v", s, info)
+		if info.Currency == "" || info.Name == "" {
+			t.Errorf("Verify(%q) missing name/currency: %+v", s, info)
+		}
+	}
+
+	for _, s := range []string{"ZZZZNOTREAL", "NOPECOINXYZ.CB"} {
+		if info, err := l.Verify(ctx, s); !errors.Is(err, ErrSymbolNotFound) {
+			t.Errorf("Verify(%q) = %+v, %v; want ErrSymbolNotFound", s, info, err)
+		} else {
+			t.Logf("verify %-9s → %v", s, err)
+		}
+	}
+
+	results, err := l.Search(ctx, "vanguard s&p", 5)
+	if err != nil || len(results) == 0 {
+		t.Fatalf("Search: %v, %d results", err, len(results))
+	}
+	for _, r := range results {
+		t.Logf("search → %+v", r)
+	}
 }

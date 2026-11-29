@@ -34,6 +34,12 @@ Every intentional change is marked with a `// trackpf:` comment (`grep -rn "trac
 
 1. `asset/asset.go` `getLots`: include `FixedCost` for every lot of a symbol, not
    just the first. Regression test added in `asset/asset_test.go`. Worth sending upstream.
+2. `monitor/yahoo/unary/unary.go` `getQuotes`: retry at most once after a session
+   refresh. Upstream recursed without limit while Yahoo kept answering 4xx (e.g. 429),
+   hanging the caller. Regression test added in `unary_test.go`. Worth sending upstream.
+3. HTTP client timeouts (15s) in `monitor/yahoo/unary` (`NewUnaryAPI`,
+   `createClientWithRedirectLimit`) and `monitor/coinbase/unary` (`NewUnaryAPI`).
+   Upstream clients had no timeout, so a stalled connection hung the poller.
 
 ## Syncing
 

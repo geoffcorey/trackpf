@@ -66,7 +66,8 @@ type UnaryAPI struct {
 
 func NewUnaryAPI(baseURL string) *UnaryAPI {
 	return &UnaryAPI{
-		client:  &http.Client{},
+		// trackpf: upstream had no timeout, so a stalled connection hung the poller.
+		client:  &http.Client{Timeout: 15 * time.Second},
 		baseURL: baseURL,
 	}
 }
