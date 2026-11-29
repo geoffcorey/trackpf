@@ -12,6 +12,11 @@ export interface AppInfo {
     "version": string;
     "databasePath": string;
     "schemaVersion": number;
+
+    /**
+     * where to get this build's source, if set at build time
+     */
+    "sourceUrl": string;
 }
 
 /**

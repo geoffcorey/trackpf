@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "@VERSION@",
+		"product_version": "@VERSION@"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "@VERSION@",
+			"ProductVersion": "@VERSION@",
+			"CompanyName": "trackpf",
+			"FileDescription": "trackpf portfolio tracker",
+			"LegalCopyright": "GPL-3.0; includes code from ticker (c) Ani Channarasappa",
+			"ProductName": "trackpf",
+			"Comments": "Live stock and crypto portfolio tracker"
+		}
+	}
+}

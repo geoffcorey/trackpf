@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=trackpf
+GenericName=Portfolio Tracker
+Comment=Track stock and crypto portfolios with live prices
+Exec=trackpf
+Icon=trackpf
+Terminal=false
+Categories=Office;Finance;
+Keywords=stocks;crypto;portfolio;watchlist;finance;
+StartupWMClass=trackpf
+StartupNotify=true

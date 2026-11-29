@@ -175,7 +175,7 @@ Native dialogs (Wails) are used for file pickers (import), delete confirmations,
 | 2 | Schema + services for watchlists, portfolios and lots; symbol search/verify; settings; CRUD UI (sidebar, watchlist, portfolio, lot dialog, settings) | **done** |
 | 3 | Quote engine + events; live watchlist and portfolio tables; status indicator | **done** |
 | 4 | Charts (net worth / portfolio value over time, symbol price, sparklines), allocation, symbol page, ⌘K palette, ticker YAML/CSV import | **done** |
-| 5 | Packaging: AppImage/.deb (nfpm) for Linux, then macOS .app/.dmg and Windows installer; app icon; GPL notice and About window | next |
+| 5 | Packaging: .deb/.rpm/Arch + AppImage (verified), Windows .exe (cross-compiled), macOS universal .app (CI only, untested); icon; single instance; GPL notices + source URL; README; release workflow | **done** |
 
 ## 9. Testing
 - **Ported ticker packages:** keep upstream's Ginkgo/Gomega tests.

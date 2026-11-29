@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"log"
 	"os"
 
@@ -17,11 +19,18 @@ import (
 	"trackpf/internal/services"
 )
 
-// version is overridden at build time with -ldflags "-X main.version=..."
-var version = "dev"
+// Set at build time with -ldflags "-X main.version=... -X main.sourceURL=...".
+// sourceURL is shown in About so recipients of a binary can get the source (GPL-3.0).
+var (
+	version   = "dev"
+	sourceURL = ""
+)
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+//go:embed build/appicon.png
+var appIcon []byte
 
 // EventDataChanged tells the UI which kind of data changed so it can refetch.
 // Payload: "watchlists" | "portfolios" | "settings".
@@ -53,8 +62,11 @@ func main() {
 	}
 	lookup := market.NewLookup(cache, market.DefaultEndpoints())
 
-	// Emitters are created before the app exists; app is set below.
-	var app *application.App
+	// Emitters and callbacks are created before the app/window exist; set below.
+	var (
+		app    *application.App
+		window *application.WebviewWindow
+	)
 	emit := func(name string, data any) {
 		if app != nil {
 			app.Event.Emit(name, data)
@@ -77,7 +89,7 @@ func main() {
 		Name:        "trackpf",
 		Description: "Stock & crypto portfolio tracker",
 		Services: []application.Service{
-			application.NewService(services.NewAppService(store, version)),
+			application.NewService(services.NewAppService(store, version, sourceURL)),
 			application.NewService(services.NewSettingsService(store, notify)),
 			application.NewService(services.NewSymbolService(store, lookup)),
 			application.NewService(services.NewWatchlistService(store, lookup, notify)),
@@ -89,12 +101,25 @@ func main() {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
+		Icon: appIcon,
+		// One instance per database: a second launch focuses the existing window
+		// instead of running a second quote engine against the same file.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "io.trackpf.app." + dbID(path),
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				if window != nil {
+					window.Restore()
+					window.Show()
+					window.Focus()
+				}
+			},
+		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "trackpf",
 		Width:            1280,
 		Height:           800,
@@ -112,4 +137,11 @@ func main() {
 	if err := app.Run(); err != nil {
 		logger.Fatal(err)
 	}
+}
+
+// dbID shortens the database path into a stable D-Bus-safe name element.
+// D-Bus rejects elements that start with a digit, hence the "db" prefix.
+func dbID(path string) string {
+	sum := sha256.Sum256([]byte(path))
+	return "db" + hex.EncodeToString(sum[:6])
 }

@@ -20,3 +20,17 @@ import * as $models from "./models.js";
 export function Info(): $CancellablePromise<$models.AppInfo> {
     return $Call.ByID(24587557);
 }
+
+/**
+ * License returns the full GPL-3.0 text trackpf is distributed under.
+ */
+export function License(): $CancellablePromise<string> {
+    return $Call.ByID(2856836068);
+}
+
+/**
+ * Notices returns third-party attributions.
+ */
+export function Notices(): $CancellablePromise<string> {
+    return $Call.ByID(3950402566);
+}
