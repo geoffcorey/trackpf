@@ -251,7 +251,13 @@ func transformPriceTick(message messagePriceTick, versionVector int) (qp c.Messa
 	priceDayHigh, _ := strconv.ParseFloat(message.High24h, 64)
 	priceDayLow, _ := strconv.ParseFloat(message.Low24h, 64)
 	change := price - priceOpen
-	changePercent := change / priceOpen
+	// trackpf: upstream returned a fraction (change / open) while every other
+	// quote path uses percent, so streamed ticks showed e.g. 0.02% for a 2% move.
+	// Also guard against a missing open price (division by zero → NaN/Inf).
+	changePercent := 0.0
+	if priceOpen != 0 {
+		changePercent = change / priceOpen * 100
+	}
 
 	qp = c.MessageUpdate[c.QuotePrice]{
 		ID:            message.ProductID,

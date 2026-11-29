@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppSidebar } from '@/components/app-sidebar'
 import { useDataChangedEvents, useSettings } from '@/lib/queries'
+import { useLiveSync } from '@/lib/live'
 import { useApplyTheme, type ThemeSetting } from '@/lib/theme'
 import { OverviewPage } from '@/pages/overview'
 import { PortfolioPage } from '@/pages/portfolio'
@@ -15,6 +16,7 @@ export default function App() {
   const settings = useSettings()
   const theme = useApplyTheme(settings.data?.theme as ThemeSetting | undefined)
   useDataChangedEvents()
+  useLiveSync()
 
   return (
     // Hash routing: the webview always loads index.html, so deep paths never hit the asset server.

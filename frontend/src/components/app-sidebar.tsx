@@ -16,6 +16,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '@/components/ui/sidebar'
+import { EngineStatusItem } from '@/components/engine-status'
 import { NameDialog } from '@/components/name-dialog'
 import { useCreatePortfolio, useCreateWatchlist, usePortfolios, useWatchlists } from '@/lib/queries'
 
@@ -98,6 +99,7 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
+          <EngineStatusItem />
           <NavItem to="/settings" icon={<Settings />} label="Settings" />
         </SidebarMenu>
       </SidebarFooter>

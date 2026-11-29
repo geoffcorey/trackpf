@@ -135,6 +135,9 @@ var _ = Describe("Streamer", func() {
 							"Sequence": Equal(int64(37475248783)),
 							"Data": g.MatchFields(g.IgnoreExtras, g.Fields{
 								"Price": Equal(1285.22),
+								// trackpf: change percent is a percentage, like other quote sources.
+								"Change":        BeNumerically("~", -25.57, 1e-9),
+								"ChangePercent": BeNumerically("~", -1.950732, 1e-6), // -25.57 / 1310.79 * 100
 							}),
 						}),
 					))

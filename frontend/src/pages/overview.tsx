@@ -1,54 +1,71 @@
 import { Link } from 'react-router'
 import { Briefcase, Eye } from 'lucide-react'
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ChangePercent, FlashPrice, StatCard, signClass } from '@/components/market'
 import { PageHeader } from '@/components/page-header'
+import { formatMoney, formatSignedMoney } from '@/lib/format'
+import { usePortfolioValuation, useQuote, useTotalValuation } from '@/lib/live'
 import { usePortfolios, useSettings, useWatchlists } from '@/lib/queries'
+import { cn } from '@/lib/utils'
+import type { PortfolioSummary } from '@bindings/services'
 
 export function OverviewPage() {
   const portfolios = usePortfolios()
   const watchlists = useWatchlists()
   const settings = useSettings()
+  const total = useTotalValuation()
+  const base = total?.currency ?? settings.data?.baseCurrency ?? 'USD'
+  const hasLots = (portfolios.data ?? []).some((p) => p.lotCount > 0)
+  const ready = !!total?.complete
 
   return (
     <>
-      <PageHeader title="Overview" subtitle={settings.data && `Valued in ${settings.data.baseCurrency}`} />
+      <PageHeader title="Overview" subtitle={`All portfolios · ${base}`} />
       <div className="grid gap-6 p-4">
+        {hasLots && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label="Net worth"
+              value={total?.value ?? 0}
+              currency={base}
+              loading={!ready}
+              hint={total?.pending.length ? `Waiting for ${total.pending.join(', ')}` : 'Waiting for prices…'}
+            />
+            <StatCard label="Day change" value={total?.dayChange ?? 0} currency={base} deltaPercent={total?.dayChangePercent} colorValue loading={!ready} />
+            <StatCard label="Total gain" value={total?.totalChange ?? 0} currency={base} deltaPercent={total?.totalChangePercent} colorValue loading={!ready} />
+            <StatCard label="Cost basis" value={total?.cost ?? 0} currency={base} loading={!ready} />
+          </div>
+        )}
+
         <section className="grid gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">Portfolios</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
-            {portfolios.data?.map((p) => (
-              <Link key={p.id} to={`/portfolios/${p.id}`}>
-                <Card className="transition-colors hover:bg-muted/40">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Briefcase className="size-4 text-emerald-500" /> {p.name}
-                    </CardTitle>
-                    <CardDescription>
-                      {p.lotCount} lot{p.lotCount === 1 ? '' : 's'}
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              </Link>
-            ))}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
+            {portfolios.data?.map((p) => <PortfolioCard key={p.id} portfolio={p} />)}
             {portfolios.data?.length === 0 && (
               <p className="text-sm text-muted-foreground">No portfolios yet. Use + next to “Portfolios” in the sidebar.</p>
             )}
           </div>
         </section>
+
         <section className="grid gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">Watchlists</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
             {watchlists.data?.map((w) => (
               <Link key={w.id} to={`/watchlists/${w.id}`}>
-                <Card className="transition-colors hover:bg-muted/40">
+                <Card className="h-full gap-3 transition-colors hover:bg-muted/40">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Eye className="size-4 text-sky-500" /> {w.name}
                     </CardTitle>
-                    <CardDescription className="truncate font-mono">
-                      {w.items.length ? w.items.map((i) => i.symbol).join(' · ') : 'Empty'}
-                    </CardDescription>
                   </CardHeader>
+                  <CardContent className="grid gap-1.5">
+                    {w.items.slice(0, 6).map((i) => (
+                      <MiniQuote key={i.symbol} symbol={i.symbol} />
+                    ))}
+                    {w.items.length > 6 && <div className="text-xs text-muted-foreground">+{w.items.length - 6} more</div>}
+                    {w.items.length === 0 && <div className="text-sm text-muted-foreground">Empty</div>}
+                  </CardContent>
                 </Card>
               </Link>
             ))}
@@ -59,5 +76,53 @@ export function OverviewPage() {
         </section>
       </div>
     </>
+  )
+}
+
+function PortfolioCard({ portfolio: p }: { portfolio: PortfolioSummary }) {
+  const v = usePortfolioValuation(p.id)
+  return (
+    <Link to={`/portfolios/${p.id}`}>
+      <Card className="h-full gap-2 transition-colors hover:bg-muted/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Briefcase className="size-4 text-emerald-500" /> {p.name}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {p.lotCount === 0 ? (
+            <div className="text-sm text-muted-foreground">No lots yet</div>
+          ) : v?.complete ? (
+            <>
+              <div className="text-xl font-semibold tracking-tight tabular">{formatMoney(v.value, v.currency)}</div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className={cn('tabular', signClass(v.dayChange))}>{formatSignedMoney(v.dayChange, v.currency)}</span>
+                <ChangePercent value={v.dayChangePercent} />
+                <span className="text-muted-foreground">today</span>
+              </div>
+            </>
+          ) : (
+            <Skeleton className="h-12 w-40" />
+          )}
+        </CardContent>
+      </Card>
+    </Link>
+  )
+}
+
+function MiniQuote({ symbol }: { symbol: string }) {
+  const q = useQuote(symbol)
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="font-mono font-medium">{symbol}</span>
+      {q ? (
+        <span className="flex items-center gap-3">
+          <FlashPrice symbol={symbol} value={q.price} className="text-muted-foreground" />
+          <ChangePercent value={q.changePercent} className="w-16 text-right" />
+        </span>
+      ) : (
+        <Skeleton className="h-4 w-24" />
+      )}
+    </div>
   )
 }

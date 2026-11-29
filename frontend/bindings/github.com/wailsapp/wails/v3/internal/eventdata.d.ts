@@ -5,10 +5,17 @@
 // @ts-ignore: Unused imports
 import type { Events } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as engine$0 from "../../../../../trackpf/internal/engine/models.js";
+
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "data:changed": string;
+            "engine:status": engine$0.Status;
+            "quotes": engine$0.Quote[] | null;
+            "valuations": engine$0.Valuations;
         }
     }
 }

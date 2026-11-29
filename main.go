@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"trackpf/internal/db"
+	"trackpf/internal/engine"
 	"trackpf/internal/market"
 	"trackpf/internal/services"
 )
@@ -27,6 +28,9 @@ const EventDataChanged = "data:changed"
 
 func init() {
 	application.RegisterEvent[string](EventDataChanged)
+	application.RegisterEvent[[]engine.Quote](engine.EventQuotes)
+	application.RegisterEvent[engine.Valuations](engine.EventValuations)
+	application.RegisterEvent[engine.Status](engine.EventStatus)
 }
 
 func main() {
@@ -48,12 +52,24 @@ func main() {
 	}
 	lookup := market.NewLookup(cache, market.DefaultEndpoints())
 
-	// The notifier is created before the app exists; app is set below.
+	// Emitters are created before the app exists; app is set below.
 	var app *application.App
-	notify := func(c services.Change) {
+	emit := func(name string, data any) {
 		if app != nil {
-			app.Event.Emit(EventDataChanged, string(c))
+			app.Event.Emit(name, data)
 		}
+	}
+
+	quotes := engine.New(engine.Config{
+		DB:     store,
+		Cache:  cache,
+		Logger: log.New(os.Stderr, "engine: ", log.LstdFlags),
+		Emit:   emit,
+	})
+
+	notify := func(c services.Change) {
+		quotes.Notify(c)
+		emit(EventDataChanged, string(c))
 	}
 
 	app = application.New(application.Options{
@@ -65,6 +81,7 @@ func main() {
 			application.NewService(services.NewSymbolService(store, lookup)),
 			application.NewService(services.NewWatchlistService(store, lookup, notify)),
 			application.NewService(services.NewPortfolioService(store, lookup, notify)),
+			application.NewService(engine.NewQuoteService(quotes)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -83,6 +100,11 @@ func main() {
 		BackgroundColour: application.NewRGB(10, 10, 10), // matches dark theme; avoids white flash
 		URL:              "/",
 	})
+
+	if err := quotes.Start(context.Background()); err != nil {
+		logger.Fatal(err)
+	}
+	defer quotes.Stop()
 
 	if err := app.Run(); err != nil {
 		logger.Fatal(err)

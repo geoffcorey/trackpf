@@ -13,7 +13,6 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -22,12 +21,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { NameDialog } from '@/components/name-dialog'
 import { PageHeader } from '@/components/page-header'
 import { SymbolPicker } from '@/components/symbol-picker'
-import { assetClassLabel } from '@/lib/format'
+import { ChangeAmount, ChangePercent, FlashPrice, MarketDot, RangeBar } from '@/components/market'
+import { assetClassLabel, formatCompact } from '@/lib/format'
+import { useQuote } from '@/lib/live'
 import {
   useAddWatchlistSymbol,
   useDeleteWatchlist,
@@ -122,10 +124,13 @@ export function WatchlistPage() {
                   <TableRow>
                     <TableHead className="w-8" />
                     <TableHead>Symbol</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Exchange</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Currency</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead className="text-right">Change</TableHead>
+                    <TableHead className="text-right">%</TableHead>
+                    <TableHead>Day range</TableHead>
+                    <TableHead>52-week</TableHead>
+                    <TableHead className="text-right">Volume</TableHead>
+                    <TableHead className="text-right">Mkt cap</TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -178,6 +183,8 @@ function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => voi
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.symbol,
   })
+  const q = useQuote(item.symbol)
+  const meta = [item.exchange, assetClassLabel[item.assetClass] ?? item.assetClass].filter(Boolean).join(' · ')
   return (
     <TableRow
       ref={setNodeRef}
@@ -195,13 +202,42 @@ function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => voi
           <GripVertical className="size-4" />
         </button>
       </TableCell>
-      <TableCell className="font-mono font-semibold">{item.symbol}</TableCell>
-      <TableCell className="max-w-72 truncate">{item.name}</TableCell>
-      <TableCell className="text-muted-foreground">{item.exchange}</TableCell>
-      <TableCell>
-        {item.assetClass && <Badge variant="secondary">{assetClassLabel[item.assetClass] ?? item.assetClass}</Badge>}
+      <TableCell className="max-w-72">
+        <div className="flex items-center gap-2">
+          <span className="font-mono font-semibold">{item.symbol}</span>
+          {q && <MarketDot state={q.marketState} />}
+        </div>
+        <div className="truncate text-xs text-muted-foreground" title={`${item.name} · ${meta}`}>
+          {item.name}
+          {meta && <span className="opacity-70"> · {meta}</span>}
+        </div>
       </TableCell>
-      <TableCell className="font-mono text-muted-foreground">{item.currency}</TableCell>
+      {q ? (
+        <>
+          <TableCell className="text-right font-medium">
+            <FlashPrice symbol={item.symbol} value={q.price} />
+            <span className="ml-1 font-mono text-[0.7rem] text-muted-foreground">{q.currency}</span>
+          </TableCell>
+          <TableCell className="text-right">
+            <ChangeAmount value={q.change} digits={Math.abs(q.price) < 1 ? 6 : 2} />
+          </TableCell>
+          <TableCell className="text-right">
+            <ChangePercent value={q.changePercent} />
+          </TableCell>
+          <TableCell>
+            <RangeBar low={q.dayLow} high={q.dayHigh} value={q.price} label="Day range" />
+          </TableCell>
+          <TableCell>
+            <RangeBar low={q.low52} high={q.high52} value={q.price} label="52-week range" />
+          </TableCell>
+          <TableCell className="text-right text-muted-foreground tabular">{formatCompact(q.volume)}</TableCell>
+          <TableCell className="text-right text-muted-foreground tabular">{formatCompact(q.marketCap)}</TableCell>
+        </>
+      ) : (
+        <TableCell colSpan={7}>
+          <Skeleton className="h-4 w-full max-w-md" />
+        </TableCell>
+      )}
       <TableCell>
         <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label={`Remove ${item.symbol}`}>
           <X />

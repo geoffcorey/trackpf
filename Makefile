@@ -41,7 +41,7 @@ test:
 	go test $(GOFLAGS_TAGS) ./...
 
 test-live:  ## hit real Yahoo/Coinbase APIs end to end
-	go test -tags live$(if $(TAGS),$(comma)$(TAGS),) -run Live -v -count=1 ./internal/market/
+	go test -tags live$(if $(TAGS),$(comma)$(TAGS),) -run Live -v -count=1 ./internal/market/ ./internal/engine/
 
 lint:
 	go vet $(GOFLAGS_TAGS) ./...

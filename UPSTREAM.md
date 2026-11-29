@@ -40,6 +40,10 @@ Every intentional change is marked with a `// trackpf:` comment (`grep -rn "trac
 3. HTTP client timeouts (15s) in `monitor/yahoo/unary` (`NewUnaryAPI`,
    `createClientWithRedirectLimit`) and `monitor/coinbase/unary` (`NewUnaryAPI`).
    Upstream clients had no timeout, so a stalled connection hung the poller.
+4. `monitor/coinbase/monitor-price/streamer/streamer.go` `transformPriceTick`: change
+   percent is now a percentage (×100) like every other quote path, and guarded against
+   a zero open price. Upstream streamed a fraction, so a 2% move showed as 0.02%.
+   Assertions added in `streamer_test.go`. Worth sending upstream.
 
 ## Syncing
 

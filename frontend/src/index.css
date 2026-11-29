@@ -128,3 +128,33 @@
     @apply font-sans;
     }
 }
+/* ---- trackpf: gain/loss colors and live price flashes ---- */
+:root {
+  --gain: oklch(0.56 0.15 155);
+  --loss: oklch(0.58 0.21 22);
+}
+.dark {
+  --gain: oklch(0.74 0.17 155);
+  --loss: oklch(0.7 0.19 22);
+}
+@theme inline {
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+}
+
+@keyframes flash-up {
+  from { background-color: color-mix(in oklab, var(--gain) 30%, transparent); }
+  to { background-color: transparent; }
+}
+@keyframes flash-down {
+  from { background-color: color-mix(in oklab, var(--loss) 30%, transparent); }
+  to { background-color: transparent; }
+}
+.flash-up { animation: flash-up 1.4s ease-out; }
+.flash-down { animation: flash-down 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .flash-up, .flash-down { animation: none; }
+}
+
+/* Tables of numbers: digits don't jitter as values change. */
+.tabular { font-variant-numeric: tabular-nums; }

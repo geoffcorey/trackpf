@@ -13,3 +13,18 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
  */
 export const DataChanged = "data:changed";
 
+/**
+ * Name of the custom event "engine:status".
+ */
+export const EngineStatus = "engine:status";
+
+/**
+ * Name of the custom event "quotes".
+ */
+export const Quotes = "quotes";
+
+/**
+ * Name of the custom event "valuations".
+ */
+export const Valuations = "valuations";
+
