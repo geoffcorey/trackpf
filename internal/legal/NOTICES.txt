@@ -1,0 +1,21 @@
+trackpf is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License version 3 as published by the Free
+Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the license
+for details.
+
+trackpf includes code from:
+
+  ticker (https://github.com/achannarasappa/ticker)
+  Copyright (c) Ani Channarasappa and contributors
+  Licensed under the GNU General Public License v3.0
+  Quote monitors (Yahoo Finance, Coinbase), currency conversion, and position
+  math are ported from ticker; local changes are listed in UPSTREAM.md.
+
+Market data is retrieved from Yahoo Finance and Coinbase public endpoints.
+trackpf is not affiliated with or endorsed by either. Data may be delayed or
+inaccurate; do not rely on it for trading decisions.
+
+Other open-source components (Wails, React, Radix UI, shadcn/ui, Tailwind CSS,
+Recharts, TanStack Query, Zustand, modernc.org/sqlite, goose, sqlc,
+and their dependencies) are used under their respective licenses (MIT, Apache-2.0,
+BSD, ISC); see each project's repository for details.

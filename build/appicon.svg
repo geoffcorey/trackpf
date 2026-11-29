@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS-style tile: 824px square with ~185px corner radius, centered -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <!-- area under the trend line -->
+  <path d="M232 640 L372 520 L472 592 L612 404 L792 300 L792 744 L232 744 Z" fill="url(#wash)"/>
+  <!-- trend line -->
+  <polyline points="232,640 372,520 472,592 612,404 792,300" fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- latest price dot -->
+  <circle cx="792" cy="300" r="46" fill="#ffffff"/>
+</svg>

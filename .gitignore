@@ -1,0 +1,10 @@
+/bin/
+*.db
+*.db-wal
+*.db-shm
+
+# packaging scratch space
+/build/linux/appimage/
+/build/windows/info.json
+/build/windows/wails.exe.manifest
+*.syso

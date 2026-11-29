@@ -1,0 +1,60 @@
+# Linux packages (deb, rpm, archlinux) built with `make package-linux`
+# (wails3 tool package, which embeds nfpm). ${VERSION} and ${GOARCH} come
+# from the Makefile.
+name: trackpf
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+version_schema: none
+release: "1"
+section: misc
+priority: optional
+maintainer: trackpf maintainers
+description: |
+  Desktop portfolio tracker with live stock and crypto prices.
+  Watchlists, portfolios of purchase lots, value over time, and allocation,
+  using quotes from Yahoo Finance and Coinbase.
+homepage: ${SOURCE_URL}
+license: GPL-3.0
+contents:
+  - src: ./bin/trackpf
+    dst: /usr/bin/trackpf
+    file_info:
+      mode: 0755
+  - src: ./build/linux/trackpf.desktop
+    dst: /usr/share/applications/trackpf.desktop
+  - src: ./build/appicon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/trackpf.svg
+  - src: ./build/linux/icons/16.png
+    dst: /usr/share/icons/hicolor/16x16/apps/trackpf.png
+  - src: ./build/linux/icons/32.png
+    dst: /usr/share/icons/hicolor/32x32/apps/trackpf.png
+  - src: ./build/linux/icons/48.png
+    dst: /usr/share/icons/hicolor/48x48/apps/trackpf.png
+  - src: ./build/linux/icons/64.png
+    dst: /usr/share/icons/hicolor/64x64/apps/trackpf.png
+  - src: ./build/linux/icons/128.png
+    dst: /usr/share/icons/hicolor/128x128/apps/trackpf.png
+  - src: ./build/linux/icons/256.png
+    dst: /usr/share/icons/hicolor/256x256/apps/trackpf.png
+  - src: ./build/linux/icons/512.png
+    dst: /usr/share/icons/hicolor/512x512/apps/trackpf.png
+  - src: ./LICENSE
+    dst: /usr/share/licenses/trackpf/LICENSE
+  - src: ./internal/legal/NOTICES.txt
+    dst: /usr/share/doc/trackpf/NOTICES.txt
+# Built with -tags gtk3 (GTK3 + WebKit2GTK 4.1).
+depends:
+  - libgtk-3-0
+  - libwebkit2gtk-4.1-0
+overrides:
+  rpm:
+    depends:
+      - gtk3
+      - webkit2gtk4.1
+  archlinux:
+    depends:
+      - gtk3
+      - webkit2gtk-4.1
+scripts:
+  postinstall: ./build/linux/scripts/postinstall.sh
