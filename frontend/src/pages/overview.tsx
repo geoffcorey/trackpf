@@ -1,12 +1,14 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Briefcase, Eye } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AllocationBars, ValueChart, type AllocationItem } from '@/components/charts'
 import { ChangePercent, FlashPrice, StatCard, signClass } from '@/components/market'
 import { PageHeader } from '@/components/page-header'
-import { formatMoney, formatSignedMoney } from '@/lib/format'
+import { assetClassLabel, formatMoney, formatSignedMoney } from '@/lib/format'
 import { usePortfolioValuation, useQuote, useTotalValuation } from '@/lib/live'
-import { usePortfolios, useSettings, useWatchlists } from '@/lib/queries'
+import { usePortfolioHistory, usePortfolios, useSettings, useWatchlists, type ChartRange } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import type { PortfolioSummary } from '@bindings/services'
 
@@ -18,6 +20,24 @@ export function OverviewPage() {
   const base = total?.currency ?? settings.data?.baseCurrency ?? 'USD'
   const hasLots = (portfolios.data ?? []).some((p) => p.lotCount > 0)
   const ready = !!total?.complete
+  const [range, setRange] = useState<ChartRange>('1Y')
+  const history = usePortfolioHistory(0, range)
+
+  const byHolding = useMemo<AllocationItem[]>(
+    () => (total?.positions ?? []).map((p) => ({ label: p.symbol, sublabel: p.name, value: p.value, weight: p.weight })),
+    [total],
+  )
+  const byClass = useMemo<AllocationItem[]>(() => {
+    const m = new Map<string, AllocationItem>()
+    for (const p of total?.positions ?? []) {
+      const label = assetClassLabel[p.assetClass] ?? (p.assetClass || 'Other')
+      const cur = m.get(label) ?? { label, value: 0, weight: 0 }
+      cur.value += p.value
+      cur.weight += p.weight
+      m.set(label, cur)
+    }
+    return [...m.values()]
+  }, [total])
 
   return (
     <>
@@ -36,6 +56,27 @@ export function OverviewPage() {
             <StatCard label="Total gain" value={total?.totalChange ?? 0} currency={base} deltaPercent={total?.totalChangePercent} colorValue loading={!ready} />
             <StatCard label="Cost basis" value={total?.cost ?? 0} currency={base} loading={!ready} />
           </div>
+        )}
+
+        {hasLots && (
+          <>
+            <ValueChart
+              title="Net worth over time"
+              points={history.data?.points ?? []}
+              currency={history.data?.currency ?? base}
+              missing={history.data?.missing ?? []}
+              range={range}
+              onRange={setRange}
+              loading={history.isPending}
+              fetching={history.isFetching}
+            />
+            {ready && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <AllocationBars title="Allocation by holding" items={byHolding} currency={base} />
+                <AllocationBars title="Allocation by asset type" items={byClass} currency={base} />
+              </div>
+            )}
+          </>
         )}
 
         <section className="grid gap-3">

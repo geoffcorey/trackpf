@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Database } from 'lucide-react'
+import { Database, FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PageHeader } from '@/components/page-header'
 import { errorMessage } from '@/lib/errors'
 import { useCurrencies, useSettings, useUpdateSettings } from '@/lib/queries'
+import { useUi } from '@/lib/ui'
 import { AppService, type Settings } from '@bindings/services'
 
 export function SettingsPage() {
@@ -25,6 +26,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
   const info = useQuery({ queryKey: ['app-info'], queryFn: () => AppService.Info() })
   const [form, setForm] = useState<Settings>(saved)
   const [error, setError] = useState('')
+  const setImportOpen = useUi((s) => s.setImportOpen)
 
   const currencyOptions = [...new Set([...(currencies.data ?? []), form.baseCurrency])]
   const dirty = JSON.stringify(form) !== JSON.stringify(saved)
@@ -105,6 +107,18 @@ function SettingsForm({ saved }: { saved: Settings }) {
               </Button>
             </CardFooter>
           </form>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Import</CardTitle>
+            <CardDescription>Bring in your ticker config (watchlists, lots, groups) or a CSV of lots.</CardDescription>
+          </CardHeader>
+          <CardFooter className="pt-6">
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <FileUp /> Import…
+            </Button>
+          </CardFooter>
         </Card>
 
         <Card>

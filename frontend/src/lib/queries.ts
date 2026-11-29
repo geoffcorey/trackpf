@@ -15,6 +15,7 @@ import {
   type Watchlist as WatchlistDTO,
 } from '@bindings/services'
 import type { SymbolInfo } from '../../bindings/trackpf/internal/market'
+import { HistoryService } from '@bindings/history'
 import { errorMessage } from './errors'
 
 export const keys = {
@@ -129,3 +130,40 @@ export const useUpdateLot = () =>
   useAction((a: { id: number; lot: LotInput }) => PortfolioService.UpdateLot(a.id, a.lot), 'portfolios', { silent: true })
 export const useDeleteLot = () => useAction((id: number) => PortfolioService.DeleteLot(id), 'portfolios')
 
+
+// ---- history (charts) ----
+
+export type ChartRange = '1D' | '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y'
+
+export const usePortfolioHistory = (portfolioId: number, range: ChartRange) =>
+  useQuery({
+    queryKey: ['portfolio-history', portfolioId, range],
+    queryFn: async () => {
+      const c = await HistoryService.PortfolioHistory(portfolioId, range)
+      return { ...c, points: c.points ?? [], missing: c.missing ?? [] }
+    },
+    placeholderData: (prev) => prev, // keep the frame while a new range loads
+    staleTime: 5 * 60_000,
+  })
+
+export const useSymbolChart = (symbol: string, range: ChartRange) =>
+  useQuery({
+    queryKey: ['symbol-chart', symbol, range],
+    queryFn: async () => {
+      const c = await HistoryService.SymbolChart(symbol, range)
+      return { ...c, points: c.points ?? [] }
+    },
+    placeholderData: (prev) => prev,
+    staleTime: range === '1D' ? 60_000 : 5 * 60_000,
+    refetchInterval: range === '1D' ? 3 * 60_000 : false,
+  })
+
+export const useSparklines = (symbols: string[]) =>
+  useQuery({
+    queryKey: ['sparklines', [...symbols].sort().join(',')],
+    queryFn: async () => (await HistoryService.Sparklines(symbols)) ?? {},
+    enabled: symbols.length > 0,
+    staleTime: 3 * 60_000,
+    refetchInterval: 3 * 60_000,
+    placeholderData: (prev) => prev,
+  })

@@ -81,3 +81,16 @@ func Migrate(ctx context.Context, sqlDB *sql.DB, command string) error {
 func (d *DB) SchemaVersion(ctx context.Context) (int64, error) {
 	return goose.GetDBVersionContext(ctx, d.SQL)
 }
+
+// InTx runs fn in a transaction, committing on success and rolling back on error.
+func InTx(ctx context.Context, d *DB, fn func(q *gen.Queries) error) error {
+	tx, err := d.SQL.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after commit
+	if err := fn(d.Queries.WithTx(tx)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

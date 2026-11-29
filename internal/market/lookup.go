@@ -45,7 +45,10 @@ type Lookup struct {
 	yahoo     *yahooUnary.UnaryAPI
 	coinbase  *coinbaseUnary.UnaryAPI
 	searchURL string
-	http      *http.Client
+	chartURL  string
+	// coinbaseExchangeURL serves public candles (history); quotes use CoinbaseBaseURL.
+	coinbaseExchangeURL string
+	http                *http.Client
 }
 
 // NewLookup builds a Lookup. cache may be nil; ep zero value → defaults.
@@ -61,9 +64,11 @@ func NewLookup(cache c.Cache, ep Endpoints) *Lookup {
 			SessionConsentURL: ep.YahooSessionConsentURL,
 			Cache:             cache,
 		}),
-		coinbase:  coinbaseUnary.NewUnaryAPI(ep.CoinbaseBaseURL),
-		searchURL: ep.YahooSearchURL,
-		http:      &http.Client{Timeout: 10 * time.Second},
+		coinbase:            coinbaseUnary.NewUnaryAPI(ep.CoinbaseBaseURL),
+		searchURL:           ep.YahooSearchURL,
+		chartURL:            ep.YahooChartURL,
+		coinbaseExchangeURL: ep.CoinbaseExchangeURL,
+		http:                &http.Client{Timeout: 15 * time.Second},
 	}
 }
 

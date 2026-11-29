@@ -47,7 +47,8 @@ type Position struct {
 	DayChangePercent   float64     `json:"dayChangePercent"`
 	TotalChange        float64     `json:"totalChange"`
 	TotalChangePercent float64     `json:"totalChangePercent"`
-	Weight             float64     `json:"weight"` // % of portfolio value
+	Weight             float64     `json:"weight"`     // % of portfolio value
+	AssetClass         string      `json:"assetClass"` // "stock", "etf", "crypto", ... from symbol metadata
 	Currency           string      `json:"currency"`
 	MarketState        MarketState `json:"marketState"`
 }

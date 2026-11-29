@@ -106,10 +106,11 @@ CREATE INDEX lots_portfolio ON lots(portfolio_id);
 
 CREATE TABLE kv_cache (key TEXT PRIMARY KEY, value BLOB NOT NULL, expires_at INTEGER NOT NULL); -- Yahoo session etc.
 
-CREATE TABLE quote_daily (symbol TEXT NOT NULL, day TEXT NOT NULL, close REAL NOT NULL, currency TEXT NOT NULL,
-  PRIMARY KEY (symbol, day));
-CREATE TABLE portfolio_snapshots (portfolio_id INTEGER NOT NULL REFERENCES portfolios ON DELETE CASCADE,
-  day TEXT NOT NULL, value REAL NOT NULL, cost REAL NOT NULL, PRIMARY KEY (portfolio_id, day));
+CREATE TABLE quote_daily (symbol TEXT, day TEXT, close REAL, PRIMARY KEY (symbol, day));  -- done (00004)
+CREATE TABLE history_meta (symbol TEXT PRIMARY KEY, currency TEXT, from_day TEXT, fetched_at INTEGER);
+-- No portfolio_snapshots table: value over time is computed on demand from
+-- lots × daily closes × daily FX (EURUSD=X etc.), so editing or back-dating a
+-- lot corrects history automatically.
 ```
 
 ## 5. Project layout
@@ -173,8 +174,8 @@ Native dialogs (Wails) are used for file pickers (import), delete confirmations,
 | 1 | Port ticker core into `internal/ticker`, `internal/market` glue, `kv_cache` (SQLite) cache, live E2E test | **done** |
 | 2 | Schema + services for watchlists, portfolios and lots; symbol search/verify; settings; CRUD UI (sidebar, watchlist, portfolio, lot dialog, settings) | **done** |
 | 3 | Quote engine + events; live watchlist and portfolio tables; status indicator | **done** |
-| 4 | Dashboard, charts, history backfill + daily snapshots, ⌘K, ticker YAML/CSV import | next |
-| 5 | Packaging: AppImage/.deb (nfpm) for Linux, then macOS .app/.dmg and Windows installer; app icon; GPL notice and About window | |
+| 4 | Charts (net worth / portfolio value over time, symbol price, sparklines), allocation, symbol page, ⌘K palette, ticker YAML/CSV import | **done** |
+| 5 | Packaging: AppImage/.deb (nfpm) for Linux, then macOS .app/.dmg and Windows installer; app icon; GPL notice and About window | next |
 
 ## 9. Testing
 - **Ported ticker packages:** keep upstream's Ginkgo/Gomega tests.

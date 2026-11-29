@@ -12,14 +12,24 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ValueChart } from '@/components/charts'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { SymbolLink } from '@/components/symbol-link'
 import { LotDialog } from '@/components/lot-dialog'
 import { ChangePercent, FlashPrice, MarketDot, StatCard, signClass } from '@/components/market'
 import { NameDialog } from '@/components/name-dialog'
 import { PageHeader } from '@/components/page-header'
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format'
 import { usePortfolioValuation, type LiveValuation } from '@/lib/live'
-import { useDeleteLot, useDeletePortfolio, usePortfolio, useRenamePortfolio, useSettings } from '@/lib/queries'
+import {
+  useDeleteLot,
+  useDeletePortfolio,
+  usePortfolio,
+  usePortfolioHistory,
+  useRenamePortfolio,
+  useSettings,
+  type ChartRange,
+} from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import type { Lot } from '@bindings/services'
 import type { Position } from '@bindings/engine'
@@ -69,6 +79,8 @@ export function PortfolioPage() {
   const [lotDialog, setLotDialog] = useState<LotDialogState>({ open: false })
   const [deletingLot, setDeletingLot] = useState<Lot | null>(null)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [range, setRange] = useState<ChartRange>('1Y')
+  const history = usePortfolioHistory(id, range)
   const holdings = useMemo(() => holdingsFrom(portfolio.data?.lots ?? [], valuation), [portfolio.data, valuation])
 
   if (portfolio.isPending)
@@ -159,6 +171,16 @@ export function PortfolioPage() {
               <StatCard label="Cost basis" value={valuation?.cost ?? 0} currency={base} loading={!ready} />
             </div>
 
+            <ValueChart
+              points={history.data?.points ?? []}
+              currency={history.data?.currency ?? base}
+              missing={history.data?.missing ?? []}
+              range={range}
+              onRange={setRange}
+              loading={history.isPending}
+              fetching={history.isFetching}
+            />
+
             <div className="rounded-xl border">
               <Table>
                 <TableHeader>
@@ -189,7 +211,7 @@ export function PortfolioPage() {
                           </TableCell>
                           <TableCell className="max-w-64">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold">{h.symbol}</span>
+                              <SymbolLink symbol={h.symbol} />
                               {pos && <MarketDot state={pos.marketState} />}
                             </div>
                             <div className="truncate text-xs text-muted-foreground">

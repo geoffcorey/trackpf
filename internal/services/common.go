@@ -55,15 +55,7 @@ func (n Notifier) notify(c Change) {
 
 // inTx runs fn in a transaction, committing on success.
 func inTx(ctx context.Context, d *db.DB, fn func(q *gen.Queries) error) error {
-	tx, err := d.SQL.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback() //nolint:errcheck // no-op after commit
-	if err := fn(d.Queries.WithTx(tx)); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return db.InTx(ctx, d, fn)
 }
 
 func isUniqueViolation(err error) bool {

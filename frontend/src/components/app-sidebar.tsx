@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { NavLink, useMatch, useNavigate } from 'react-router'
-import { Activity, Briefcase, Eye, LayoutDashboard, Plus, Settings } from 'lucide-react'
+import { Activity, Briefcase, Eye, LayoutDashboard, Plus, Search, Settings } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +18,7 @@ import {
 import { EngineStatusItem } from '@/components/engine-status'
 import { NameDialog } from '@/components/name-dialog'
 import { useCreatePortfolio, useCreateWatchlist, usePortfolios, useWatchlists } from '@/lib/queries'
+import { useUi } from '@/lib/ui'
 
 export function AppSidebar() {
   const navigate = useNavigate()
@@ -26,7 +26,9 @@ export function AppSidebar() {
   const watchlists = useWatchlists()
   const createPortfolio = useCreatePortfolio()
   const createWatchlist = useCreateWatchlist()
-  const [creating, setCreating] = useState<'portfolio' | 'watchlist' | null>(null)
+  const creating = useUi((s) => s.creating)
+  const setCreating = useUi((s) => s.setCreating)
+  const setPaletteOpen = useUi((s) => s.setPaletteOpen)
 
   return (
     <Sidebar collapsible="icon">
@@ -48,6 +50,13 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => setPaletteOpen(true)} tooltip="Search (Ctrl+K)" className="text-muted-foreground">
+                <Search />
+                <span>Search</span>
+                <kbd className="ml-auto rounded border px-1.5 font-mono text-[10px]">Ctrl K</kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             <NavItem to="/" end icon={<LayoutDashboard />} label="Overview" />
           </SidebarMenu>
         </SidebarGroup>

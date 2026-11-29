@@ -158,3 +158,23 @@
 
 /* Tables of numbers: digits don't jitter as values change. */
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* ---- trackpf: chart tokens (validated with the dataviz palette checker:
+   series vs context ΔE 15.8 light / 19.0 dark under CVD; both ≥ 3:1 contrast).
+   The context gray intentionally has no chroma (de-emphasis, not a category). */
+:root {
+  --chart-series: #257de0;   /* market value, price, allocation bars */
+  --chart-context: #8f8f8f;  /* cost basis, sparklines (de-emphasis) */
+  --chart-grid: #e7e7e7;     /* hairline gridlines */
+  --chart-axis: #c2c2c2;     /* baseline / reference lines */
+}
+.dark {
+  --chart-series: #338ced;
+  --chart-context: #6e6e6e;
+  --chart-grid: #303030;
+  --chart-axis: #474747;
+}
+@theme inline {
+  --color-chart-series: var(--chart-series);
+  --color-chart-context: var(--chart-context);
+}

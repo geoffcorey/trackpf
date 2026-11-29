@@ -43,6 +43,11 @@ export interface Position {
      * % of portfolio value
      */
     "weight": number;
+
+    /**
+     * "stock", "etf", "crypto", ... from symbol metadata
+     */
+    "assetClass": string;
     "currency": string;
     "marketState": MarketState;
 }

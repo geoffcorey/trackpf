@@ -27,7 +27,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { NameDialog } from '@/components/name-dialog'
 import { PageHeader } from '@/components/page-header'
 import { SymbolPicker } from '@/components/symbol-picker'
+import { Sparkline } from '@/components/charts'
 import { ChangeAmount, ChangePercent, FlashPrice, MarketDot, RangeBar } from '@/components/market'
+import { SymbolLink } from '@/components/symbol-link'
 import { assetClassLabel, formatCompact } from '@/lib/format'
 import { useQuote } from '@/lib/live'
 import {
@@ -36,6 +38,7 @@ import {
   useRemoveWatchlistSymbol,
   useRenameWatchlist,
   useReorderWatchlistSymbols,
+  useSparklines,
   useWatchlists,
 } from '@/lib/queries'
 import type { SymbolInfo } from '../../bindings/trackpf/internal/market'
@@ -51,6 +54,8 @@ export function WatchlistPage() {
   const rename = useRenameWatchlist()
   const del = useDeleteWatchlist()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
+  const list0 = watchlists.data?.find((w) => w.id === id)
+  const sparklines = useSparklines(list0?.items.map((i) => i.symbol) ?? [])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -127,6 +132,7 @@ export function WatchlistPage() {
                     <TableHead className="text-right">Price</TableHead>
                     <TableHead className="text-right">Change</TableHead>
                     <TableHead className="text-right">%</TableHead>
+                    <TableHead>Today</TableHead>
                     <TableHead>Day range</TableHead>
                     <TableHead>52-week</TableHead>
                     <TableHead className="text-right">Volume</TableHead>
@@ -140,6 +146,7 @@ export function WatchlistPage() {
                       <SortableRow
                         key={item.symbol}
                         item={item}
+                        sparkline={sparklines.data?.[item.symbol]}
                         onRemove={() =>
                           remove.mutate(
                             { id: list.id, symbol: item.symbol },
@@ -179,7 +186,7 @@ export function WatchlistPage() {
   )
 }
 
-function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => void }) {
+function SortableRow({ item, sparkline, onRemove }: { item: SymbolInfo; sparkline?: number[] | null; onRemove: () => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.symbol,
   })
@@ -204,7 +211,7 @@ function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => voi
       </TableCell>
       <TableCell className="max-w-72">
         <div className="flex items-center gap-2">
-          <span className="font-mono font-semibold">{item.symbol}</span>
+          <SymbolLink symbol={item.symbol} />
           {q && <MarketDot state={q.marketState} />}
         </div>
         <div className="truncate text-xs text-muted-foreground" title={`${item.name} · ${meta}`}>
@@ -224,6 +231,9 @@ function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => voi
           <TableCell className="text-right">
             <ChangePercent value={q.changePercent} />
           </TableCell>
+          <TableCell className="py-1">
+            <Sparkline values={sparkline} label={`${item.symbol} today`} />
+          </TableCell>
           <TableCell>
             <RangeBar low={q.dayLow} high={q.dayHigh} value={q.price} label="Day range" />
           </TableCell>
@@ -234,7 +244,7 @@ function SortableRow({ item, onRemove }: { item: SymbolInfo; onRemove: () => voi
           <TableCell className="text-right text-muted-foreground tabular">{formatCompact(q.marketCap)}</TableCell>
         </>
       ) : (
-        <TableCell colSpan={7}>
+        <TableCell colSpan={8}>
           <Skeleton className="h-4 w-full max-w-md" />
         </TableCell>
       )}

@@ -67,6 +67,7 @@ type Engine struct {
 	lots      []gen.Lot
 	portfolio []int64 // portfolio IDs in display order
 	names     map[string]string
+	classes   map[string]string
 	status    Status
 	sentStat  Status
 	retryAt   time.Time
@@ -347,11 +348,13 @@ func (e *Engine) reloadLots(ctx context.Context) error {
 		ids[i] = p.ID
 	}
 	names := make(map[string]string, len(symbols))
+	classes := make(map[string]string, len(symbols))
 	for _, s := range symbols {
 		names[s.Symbol] = s.Name
+		classes[s.Symbol] = s.AssetClass
 	}
 	e.mu.Lock()
-	e.lots, e.portfolio, e.names = lots, ids, names
+	e.lots, e.portfolio, e.names, e.classes = lots, ids, names, classes
 	e.dirty = true
 	e.mu.Unlock()
 	return nil
@@ -545,6 +548,7 @@ func (e *Engine) valuation(id int64, base string, lots []c.Lot) Valuation {
 			TotalChange:        a.Position.TotalChange.Amount,
 			TotalChangePercent: a.Position.TotalChange.Percent,
 			Weight:             a.Position.Weight,
+			AssetClass:         e.classes[a.Symbol],
 			Currency:           a.Currency.ToCurrencyCode,
 			MarketState:        marketState(a.Exchange),
 		})

@@ -110,7 +110,7 @@ export function StatCard({
         </>
       ) : (
         <>
-          <div className={cn('mt-1 text-2xl font-semibold tracking-tight tabular', colorValue && signClass(value))}>
+          <div className={cn('mt-1 text-2xl font-semibold tracking-tight', colorValue && signClass(value))}>
             <NumberFlow value={value} format={colorValue ? { ...money, signDisplay: 'exceptZero' } : money} />
           </div>
           {(delta !== undefined || deltaPercent !== undefined) && (

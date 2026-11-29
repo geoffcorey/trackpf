@@ -8,6 +8,13 @@ import (
 	"database/sql"
 )
 
+type HistoryMeta struct {
+	Symbol    string `json:"symbol"`
+	Currency  string `json:"currency"`
+	FromDay   string `json:"from_day"`
+	FetchedAt int64  `json:"fetched_at"`
+}
+
 type KvCache struct {
 	Key       string `json:"key"`
 	Value     []byte `json:"value"`
@@ -31,6 +38,12 @@ type Portfolio struct {
 	Name      string `json:"name"`
 	Position  int64  `json:"position"`
 	CreatedAt string `json:"created_at"`
+}
+
+type QuoteDaily struct {
+	Symbol string  `json:"symbol"`
+	Day    string  `json:"day"`
+	Close  float64 `json:"close"`
 }
 
 type Setting struct {

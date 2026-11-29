@@ -15,8 +15,10 @@ type Endpoints struct {
 	YahooSessionCrumbURL   string
 	YahooSessionConsentURL string
 	YahooSearchURL         string
+	YahooChartURL          string
 	CoinbaseBaseURL        string
 	CoinbaseStreamingURL   string
+	CoinbaseExchangeURL    string // public candles API (history)
 }
 
 // DefaultEndpoints returns ticker's production endpoints.
@@ -27,8 +29,10 @@ func DefaultEndpoints() Endpoints {
 		YahooSessionCrumbURL:   "https://query2.finance.yahoo.com",
 		YahooSessionConsentURL: "https://consent.yahoo.com",
 		YahooSearchURL:         "https://query2.finance.yahoo.com/v1/finance/search",
+		YahooChartURL:          "https://query2.finance.yahoo.com/v8/finance/chart",
 		CoinbaseBaseURL:        "https://api.coinbase.com",
 		CoinbaseStreamingURL:   "wss://ws-feed.exchange.coinbase.com",
+		CoinbaseExchangeURL:    coinbaseExchangeURL,
 	}
 }
 

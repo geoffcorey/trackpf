@@ -12,6 +12,7 @@ import (
 
 	"trackpf/internal/db"
 	"trackpf/internal/engine"
+	"trackpf/internal/history"
 	"trackpf/internal/market"
 	"trackpf/internal/services"
 )
@@ -82,6 +83,8 @@ func main() {
 			application.NewService(services.NewWatchlistService(store, lookup, notify)),
 			application.NewService(services.NewPortfolioService(store, lookup, notify)),
 			application.NewService(engine.NewQuoteService(quotes)),
+			application.NewService(history.New(store, lookup)),
+			application.NewService(services.NewImportService(store, lookup, notify)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

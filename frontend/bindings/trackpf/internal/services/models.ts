@@ -15,6 +15,37 @@ export interface AppInfo {
 }
 
 /**
+ * ImportPlan is a preview of what an import will create. The UI shows it,
+ * then passes it back to Apply.
+ */
+export interface ImportPlan {
+    /**
+     * "ticker-yaml" | "csv"
+     */
+    "source": string;
+    "watchlists": PlanWatchlist[] | null;
+    "portfolios": PlanPortfolio[] | null;
+
+    /**
+     * every distinct symbol, verified
+     */
+    "symbols": PlanSymbol[] | null;
+    "settings": PlanSettings | null;
+    "warnings": string[] | null;
+}
+
+/**
+ * ImportResult summarizes what Apply did.
+ */
+export interface ImportResult {
+    "watchlistsCreated": number;
+    "portfoliosCreated": number;
+    "symbolsAdded": number;
+    "lotsAdded": number;
+    "skipped": string[] | null;
+}
+
+/**
  * Lot is one purchase. Amounts are canonical decimal strings; UnitCost and
  * FixedCost are in the symbol's trading currency (Currency).
  */
@@ -53,6 +84,52 @@ export interface LotInput {
      */
     "acquiredOn": string;
     "notes": string;
+}
+
+export interface PlanPortfolio {
+    "name": string;
+
+    /**
+     * lots will be added to an existing portfolio
+     */
+    "exists": boolean;
+    "lots": LotInput[] | null;
+}
+
+/**
+ * PlanSettings are settings found in a ticker config, applied only if Apply is told to.
+ */
+export interface PlanSettings {
+    "baseCurrency": string;
+    "refreshIntervalSeconds": number;
+}
+
+/**
+ * PlanSymbol reports how an input symbol resolved.
+ */
+export interface PlanSymbol {
+    /**
+     * as written in the file
+     */
+    "input": string;
+
+    /**
+     * resolved trackpf symbol ("" if failed)
+     */
+    "symbol": string;
+    "name": string;
+    "currency": string;
+    "error": string;
+}
+
+export interface PlanWatchlist {
+    "name": string;
+
+    /**
+     * symbols will be added to an existing watchlist
+     */
+    "exists": boolean;
+    "symbols": string[] | null;
 }
 
 /**
