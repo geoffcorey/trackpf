@@ -30,8 +30,11 @@ import { SymbolPicker } from '@/components/symbol-picker'
 import { Sparkline } from '@/components/charts'
 import { ChangeAmount, ChangePercent, FlashPrice, MarketDot, RangeBar } from '@/components/market'
 import { SymbolLink } from '@/components/symbol-link'
+import { SortableHead } from '@/components/sortable-head'
 import { assetClassLabel, formatCompact } from '@/lib/format'
-import { useQuote } from '@/lib/live'
+import { useLive, useQuote } from '@/lib/live'
+import { sortRows, useTableSort } from '@/lib/sort'
+import { cn } from '@/lib/utils'
 import {
   useAddWatchlistSymbol,
   useDeleteWatchlist,
@@ -42,7 +45,29 @@ import {
   useWatchlists,
 } from '@/lib/queries'
 import type { SymbolInfo } from '../../bindings/trackpf/internal/market'
+import type { Quote } from '@bindings/engine'
 import { NotFound } from './not-found'
+
+const SORT_KEYS = ['symbol', 'price', 'change', 'percent', 'volume', 'marketCap'] as const
+type SortKey = (typeof SORT_KEYS)[number]
+
+function quoteSortValue(q: Quote | undefined, key: SortKey) {
+  switch (key) {
+    case 'symbol':
+      return undefined // handled by the caller
+    case 'price':
+      return q?.price
+    case 'change':
+      return q?.change
+    case 'percent':
+      return q?.changePercent
+    // Zero means "not reported" (e.g. crypto volume, ETF market cap); sort it with the missing.
+    case 'volume':
+      return q?.volume || undefined
+    case 'marketCap':
+      return q?.marketCap || undefined
+  }
+}
 
 export function WatchlistPage() {
   const id = Number(useParams().id)
@@ -56,6 +81,9 @@ export function WatchlistPage() {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const list0 = watchlists.data?.find((w) => w.id === id)
   const sparklines = useSparklines(list0?.items.map((i) => i.symbol) ?? [])
+  const { sort, toggle: toggleSort } = useTableSort('watchlist', SORT_KEYS)
+  // Only subscribe to every quote tick when a quote column drives the order.
+  const quotes = useLive((s) => (sort && sort.key !== 'symbol' ? s.quotes : null))
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -66,8 +94,12 @@ export function WatchlistPage() {
   const list = watchlists.data?.find((w) => w.id === id)
   if (!list) return <NotFound what="watchlist" />
 
+  const items = sortRows(list.items, sort, (item, key) =>
+    key === 'symbol' ? item.symbol : quoteSortValue(quotes?.[item.symbol], key as SortKey),
+  )
+
   function onDragEnd(e: DragEndEvent) {
-    if (!list || !e.over || e.active.id === e.over.id) return
+    if (!list || sort || !e.over || e.active.id === e.over.id) return
     const symbols = list.items.map((i) => i.symbol)
     const next = arrayMove(symbols, symbols.indexOf(String(e.active.id)), symbols.indexOf(String(e.over.id)))
     reorder.mutate({ id: list.id, symbols: next })
@@ -128,24 +160,37 @@ export function WatchlistPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8" />
-                    <TableHead>Symbol</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Change</TableHead>
-                    <TableHead className="text-right">%</TableHead>
+                    <SortableHead sortKey="symbol" sort={sort} onSort={toggleSort} firstDir="asc">
+                      Symbol
+                    </SortableHead>
+                    <SortableHead sortKey="price" sort={sort} onSort={toggleSort} align="right">
+                      Price
+                    </SortableHead>
+                    <SortableHead sortKey="change" sort={sort} onSort={toggleSort} align="right">
+                      Change
+                    </SortableHead>
+                    <SortableHead sortKey="percent" sort={sort} onSort={toggleSort} align="right">
+                      %
+                    </SortableHead>
                     <TableHead>Today</TableHead>
                     <TableHead>Day range</TableHead>
                     <TableHead>52-week</TableHead>
-                    <TableHead className="text-right">Volume</TableHead>
-                    <TableHead className="text-right">Mkt cap</TableHead>
+                    <SortableHead sortKey="volume" sort={sort} onSort={toggleSort} align="right">
+                      Volume
+                    </SortableHead>
+                    <SortableHead sortKey="marketCap" sort={sort} onSort={toggleSort} align="right">
+                      Mkt cap
+                    </SortableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <SortableContext items={list.items.map((i) => i.symbol)} strategy={verticalListSortingStrategy}>
-                    {list.items.map((item) => (
+                  <SortableContext items={items.map((i) => i.symbol)} strategy={verticalListSortingStrategy}>
+                    {items.map((item) => (
                       <SortableRow
                         key={item.symbol}
                         item={item}
+                        dragDisabled={!!sort}
                         sparkline={sparklines.data?.[item.symbol]}
                         onRemove={() =>
                           remove.mutate(
@@ -186,9 +231,20 @@ export function WatchlistPage() {
   )
 }
 
-function SortableRow({ item, sparkline, onRemove }: { item: SymbolInfo; sparkline?: number[] | null; onRemove: () => void }) {
+function SortableRow({
+  item,
+  sparkline,
+  dragDisabled,
+  onRemove,
+}: {
+  item: SymbolInfo
+  sparkline?: number[] | null
+  dragDisabled: boolean
+  onRemove: () => void
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: item.symbol,
+    disabled: dragDisabled,
   })
   const q = useQuote(item.symbol)
   const meta = [item.exchange, assetClassLabel[item.assetClass] ?? item.assetClass].filter(Boolean).join(' · ')
@@ -203,8 +259,12 @@ function SortableRow({ item, sparkline, onRemove }: { item: SymbolInfo; sparklin
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          className="cursor-grab touch-none text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          className={cn(
+            'touch-none text-muted-foreground',
+            dragDisabled ? 'cursor-not-allowed opacity-30' : 'cursor-grab hover:text-foreground active:cursor-grabbing',
+          )}
           aria-label={`Reorder ${item.symbol}`}
+          title={dragDisabled ? 'Clear the column sort to reorder manually' : undefined}
         >
           <GripVertical className="size-4" />
         </button>

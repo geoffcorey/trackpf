@@ -19,6 +19,7 @@ import { LotDialog } from '@/components/lot-dialog'
 import { ChangePercent, FlashPrice, MarketDot, StatCard, signClass } from '@/components/market'
 import { NameDialog } from '@/components/name-dialog'
 import { PageHeader } from '@/components/page-header'
+import { SortableHead } from '@/components/sortable-head'
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format'
 import { usePortfolioValuation, type LiveValuation } from '@/lib/live'
 import {
@@ -30,6 +31,7 @@ import {
   useSettings,
   type ChartRange,
 } from '@/lib/queries'
+import { sortRows, useTableSort } from '@/lib/sort'
 import { cn } from '@/lib/utils'
 import type { Lot } from '@bindings/services'
 import type { Position } from '@bindings/engine'
@@ -64,6 +66,29 @@ function holdingsFrom(lots: Lot[], valuation: LiveValuation | undefined): Holdin
   )
 }
 
+const SORT_KEYS = ['symbol', 'quantity', 'price', 'value', 'day', 'total', 'weight'] as const
+type SortKey = (typeof SORT_KEYS)[number]
+
+function holdingSortValue(h: Holding, key: SortKey) {
+  const p = h.position
+  switch (key) {
+    case 'symbol':
+      return h.symbol
+    case 'quantity':
+      return h.quantity
+    case 'price':
+      return p?.price
+    case 'value':
+      return p?.value
+    case 'day':
+      return p?.dayChange
+    case 'total':
+      return p?.totalChange
+    case 'weight':
+      return p?.weight
+  }
+}
+
 type LotDialogState = { open: false } | { open: true; lot?: Lot; symbol?: string }
 
 export function PortfolioPage() {
@@ -81,7 +106,11 @@ export function PortfolioPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [range, setRange] = useState<ChartRange>('1Y')
   const history = usePortfolioHistory(id, range)
-  const holdings = useMemo(() => holdingsFrom(portfolio.data?.lots ?? [], valuation), [portfolio.data, valuation])
+  const { sort, toggle: toggleSort } = useTableSort('portfolio', SORT_KEYS)
+  const holdings = useMemo(
+    () => sortRows(holdingsFrom(portfolio.data?.lots ?? [], valuation), sort, (h, k) => holdingSortValue(h, k as SortKey)),
+    [portfolio.data, valuation, sort],
+  )
 
   if (portfolio.isPending)
     return (
@@ -186,13 +215,27 @@ export function PortfolioPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8" />
-                    <TableHead>Symbol</TableHead>
-                    <TableHead className="text-right">Quantity</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Value</TableHead>
-                    <TableHead className="text-right">Day</TableHead>
-                    <TableHead className="text-right">Total gain</TableHead>
-                    <TableHead className="w-32">Weight</TableHead>
+                    <SortableHead sortKey="symbol" sort={sort} onSort={toggleSort} firstDir="asc">
+                      Symbol
+                    </SortableHead>
+                    <SortableHead sortKey="quantity" sort={sort} onSort={toggleSort} align="right">
+                      Quantity
+                    </SortableHead>
+                    <SortableHead sortKey="price" sort={sort} onSort={toggleSort} align="right">
+                      Price
+                    </SortableHead>
+                    <SortableHead sortKey="value" sort={sort} onSort={toggleSort} align="right">
+                      Value
+                    </SortableHead>
+                    <SortableHead sortKey="day" sort={sort} onSort={toggleSort} align="right">
+                      Day
+                    </SortableHead>
+                    <SortableHead sortKey="total" sort={sort} onSort={toggleSort} align="right">
+                      Total gain
+                    </SortableHead>
+                    <SortableHead sortKey="weight" sort={sort} onSort={toggleSort} className="w-32">
+                      Weight
+                    </SortableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
