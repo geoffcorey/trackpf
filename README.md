@@ -25,23 +25,23 @@ not investment advice.
 Download a package from the releases page, or build one yourself (see
 [Packaging](#packaging)).
 
-| Platform | File | Notes |
-|---|---|---|
-| Debian/Ubuntu | `trackpf_<ver>_amd64.deb` | `sudo apt install ./trackpf_*.deb` |
-| Fedora/openSUSE | `trackpf-<ver>-1.x86_64.rpm` | `sudo dnf install ./trackpf-*.rpm` |
-| Arch | `trackpf-<ver>-1-x86_64.pkg.tar.zst` | `sudo pacman -U trackpf-*.pkg.tar.zst` |
-| Any Linux | `trackpf-<ver>-x86_64.AppImage` | Bundles GTK and WebKit. `chmod +x` it, then run it |
-| Windows 10/11 | `trackpf-<ver>-windows-amd64.exe` | Uses the built-in WebView2 runtime |
-| macOS 12+ | `trackpf-<ver>-macos-universal.zip` | Not signed by a registered developer. On first launch, right-click the app and choose Open |
+| Platform        | File                                 | Notes                                                                                      |
+| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Debian/Ubuntu   | `trackpf_<ver>_amd64.deb`            | `sudo apt install ./trackpf_*.deb`                                                         |
+| Fedora/openSUSE | `trackpf-<ver>-1.x86_64.rpm`         | `sudo dnf install ./trackpf-*.rpm`                                                         |
+| Arch            | `trackpf-<ver>-1-x86_64.pkg.tar.zst` | `sudo pacman -U trackpf-*.pkg.tar.zst`                                                     |
+| Any Linux       | `trackpf-<ver>-x86_64.AppImage`      | Bundles GTK and WebKit. `chmod +x` it, then run it                                         |
+| Windows 10/11   | `trackpf-<ver>-windows-amd64.exe`    | Uses the built-in WebView2 runtime                                                         |
+| macOS 12+       | `trackpf-<ver>-macos-universal.zip`  | Not signed by a registered developer. On first launch, right-click the app and choose Open |
 
 The native Linux packages need GTK 3 and WebKit2GTK 4.1, which the package
 manager installs automatically.
 
 ## Using it
 
-1. Click **+** next to *Portfolios* and add your lots. A lot's unit cost is
+1. Click **+** next to _Portfolios_ and add your lots. A lot's unit cost is
    in the asset's trading currency (for example EUR for `SAP.DE`).
-2. Click **+** next to *Watchlists* for symbols you don't own.
+2. Click **+** next to _Watchlists_ for symbols you don't own.
 3. Choose your **base currency** in Settings. All totals are converted to it.
 
 Symbols use Yahoo's format (`AAPL`, `VOO`, `7203.T`, `SAP.DE`, `EURUSD=X`,
@@ -77,17 +77,17 @@ Wails v3.1 defaults to GTK4 / WebKitGTK 6.0 on Linux. This project builds with
 
 ### Layout
 
-| Path | What |
-|---|---|
-| `main.go` | Wails app, window, service wiring |
-| `internal/ticker/` | Port of ticker's price feeds and portfolio math. See `UPSTREAM.md` |
-| `internal/market/` | Glue to ticker: SQLite cache, symbol routing, valuation, symbol lookup and history fetchers |
-| `internal/engine/` | Live price engine: one monitor for all symbols, pushes updates to the UI |
-| `internal/history/` | Price history cache and portfolio value over time |
-| `internal/services/` | Methods the UI calls (watchlists, portfolios, settings, import) |
-| `internal/db/` | SQLite, goose migrations, sqlc queries |
-| `frontend/` | React, Tailwind and shadcn/ui. `bindings/` is generated (`make bindings`) |
-| `build/` | Icons and packaging config |
+| Path                 | What                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `main.go`            | Wails app, window, service wiring                                                           |
+| `internal/ticker/`   | Port of ticker's price feeds and portfolio math. See `UPSTREAM.md`                          |
+| `internal/market/`   | Glue to ticker: SQLite cache, symbol routing, valuation, symbol lookup and history fetchers |
+| `internal/engine/`   | Live price engine: one monitor for all symbols, pushes updates to the UI                    |
+| `internal/history/`  | Price history cache and portfolio value over time                                           |
+| `internal/services/` | Methods the UI calls (watchlists, portfolios, settings, import)                             |
+| `internal/db/`       | SQLite, goose migrations, sqlc queries                                                      |
+| `frontend/`          | React, Tailwind and shadcn/ui. `bindings/` is generated (`make bindings`)                   |
+| `build/`             | Icons and packaging config                                                                  |
 
 ## Packaging
 
@@ -111,3 +111,11 @@ contributors. If you distribute binaries, you must also make the corresponding
 source available. Pass `SOURCE_URL=<url>` when building and About will show
 where to get it. The release workflow sets this automatically. Third-party
 notices are in `internal/legal/NOTICES.txt` and in Settings → About.
+
+## Screenshots
+
+![Main screen](./screenshots/main.png)
+
+![Portfolio screen](./screenshots/portfolio.png)
+
+![Watchlists screen](./screenshots/watchlist.png)
