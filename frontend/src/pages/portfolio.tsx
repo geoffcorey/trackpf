@@ -66,7 +66,10 @@ function holdingsFrom(lots: Lot[], valuation: LiveValuation | undefined): Holdin
   )
 }
 
-const SORT_KEYS = ['symbol', 'quantity', 'price', 'value', 'day', 'total', 'weight'] as const
+/** Today's price move per unit, in base currency (Position.price is per unit, base currency). */
+const unitDayChange = (p: Position) => (p.quantity ? p.dayChange / p.quantity : 0)
+
+const SORT_KEYS = ['symbol', 'quantity', 'price', 'change', 'value', 'day', 'total', 'weight'] as const
 type SortKey = (typeof SORT_KEYS)[number]
 
 function holdingSortValue(h: Holding, key: SortKey) {
@@ -78,6 +81,8 @@ function holdingSortValue(h: Holding, key: SortKey) {
       return h.quantity
     case 'price':
       return p?.price
+    case 'change':
+      return p && unitDayChange(p)
     case 'value':
       return p?.value
     case 'day':
@@ -224,6 +229,9 @@ export function PortfolioPage() {
                     <SortableHead sortKey="price" sort={sort} onSort={toggleSort} align="right">
                       Price
                     </SortableHead>
+                    <SortableHead sortKey="change" sort={sort} onSort={toggleSort} align="right">
+                      Change
+                    </SortableHead>
                     <SortableHead sortKey="value" sort={sort} onSort={toggleSort} align="right">
                       Value
                     </SortableHead>
@@ -268,6 +276,9 @@ export function PortfolioPage() {
                               <TableCell className="text-right">
                                 <FlashPrice symbol={h.symbol} value={pos.price} currency={pos.currency} />
                               </TableCell>
+                              <TableCell className={cn('text-right tabular', signClass(unitDayChange(pos)))}>
+                                {formatSignedMoney(unitDayChange(pos), pos.currency)}
+                              </TableCell>
                               <TableCell className="text-right font-medium tabular">{formatMoney(pos.value, pos.currency)}</TableCell>
                               <TableCell className="text-right">
                                 <div className={cn('tabular', signClass(pos.dayChange))}>{formatSignedMoney(pos.dayChange, pos.currency)}</div>
@@ -287,7 +298,7 @@ export function PortfolioPage() {
                               </TableCell>
                             </>
                           ) : (
-                            <TableCell colSpan={5}>
+                            <TableCell colSpan={6}>
                               <Skeleton className="h-4 w-full" />
                             </TableCell>
                           )}
@@ -309,7 +320,7 @@ export function PortfolioPage() {
                         </TableRow>
                         {open && (
                           <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={9} className="bg-muted/20 p-0">
+                            <TableCell colSpan={10} className="bg-muted/20 p-0">
                               <LotsTable
                                 holding={h}
                                 onEdit={(lot) => setLotDialog({ open: true, lot })}
