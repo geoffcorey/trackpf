@@ -48,8 +48,14 @@ import type { SymbolInfo } from '../../bindings/trackpf/internal/market'
 import type { Quote } from '@bindings/engine'
 import { NotFound } from './not-found'
 
-const SORT_KEYS = ['symbol', 'price', 'change', 'percent', 'volume', 'marketCap'] as const
+const SORT_KEYS = ['symbol', 'price', 'change', 'percent', 'dayRange', 'range52', 'volume', 'marketCap'] as const
 type SortKey = (typeof SORT_KEYS)[number]
+
+/** Where price sits within [low, high] as 0..1; undefined when the range bar shows "—". */
+function rangePosition(low: number, high: number, price: number) {
+  if (!(high > low) || !price) return undefined
+  return Math.min(1, Math.max(0, (price - low) / (high - low)))
+}
 
 function quoteSortValue(q: Quote | undefined, key: SortKey) {
   switch (key) {
@@ -61,6 +67,10 @@ function quoteSortValue(q: Quote | undefined, key: SortKey) {
       return q?.change
     case 'percent':
       return q?.changePercent
+    case 'dayRange':
+      return q && rangePosition(q.dayLow, q.dayHigh, q.price)
+    case 'range52':
+      return q && rangePosition(q.low52, q.high52, q.price)
     // Zero means "not reported" (e.g. crypto volume, ETF market cap); sort it with the missing.
     case 'volume':
       return q?.volume || undefined
@@ -173,8 +183,12 @@ export function WatchlistPage() {
                       %
                     </SortableHead>
                     <TableHead>Today</TableHead>
-                    <TableHead>Day range</TableHead>
-                    <TableHead>52-week</TableHead>
+                    <SortableHead sortKey="dayRange" sort={sort} onSort={toggleSort}>
+                      Day range
+                    </SortableHead>
+                    <SortableHead sortKey="range52" sort={sort} onSort={toggleSort}>
+                      52-week
+                    </SortableHead>
                     <SortableHead sortKey="volume" sort={sort} onSort={toggleSort} align="right">
                       Volume
                     </SortableHead>
