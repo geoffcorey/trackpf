@@ -49,6 +49,7 @@ type Lookup struct {
 	// coinbaseExchangeURL serves public candles (history); quotes use CoinbaseBaseURL.
 	coinbaseExchangeURL string
 	http                *http.Client
+	cache               c.Cache // may be nil
 }
 
 // NewLookup builds a Lookup. cache may be nil; ep zero value → defaults.
@@ -69,6 +70,7 @@ func NewLookup(cache c.Cache, ep Endpoints) *Lookup {
 		chartURL:            ep.YahooChartURL,
 		coinbaseExchangeURL: ep.CoinbaseExchangeURL,
 		http:                &http.Client{Timeout: 15 * time.Second},
+		cache:               cache,
 	}
 }
 

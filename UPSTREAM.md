@@ -44,6 +44,9 @@ Every intentional change is marked with a `// trackpf:` comment (`grep -rn "trac
    percent is now a percentage (×100) like every other quote path, and guarded against
    a zero open price. Upstream streamed a fraction, so a 2% move showed as 0.02%.
    Assertions added in `streamer_test.go`. Worth sending upstream.
+5. `monitor/yahoo/unary/trackpf-json.go` (new file): `GetJSON` reuses the authenticated
+   Yahoo session for endpoints other than `/v7/finance/quote` (quoteSummary,
+   fundamentals-timeseries), used by `internal/market/fundamentals.go`.
 
 ## Syncing
 

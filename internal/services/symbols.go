@@ -17,13 +17,19 @@ type SymbolLookup interface {
 	Search(ctx context.Context, query string, limit int) ([]market.SearchResult, error)
 }
 
+// SymbolSource adds per-symbol market data the symbol page shows (market.Lookup in production).
+type SymbolSource interface {
+	SymbolLookup
+	Fundamentals(ctx context.Context, symbol string) (market.Fundamentals, error)
+}
+
 // SymbolService finds instruments and records verified ones.
 type SymbolService struct {
 	db     *db.DB
-	lookup SymbolLookup
+	lookup SymbolSource
 }
 
-func NewSymbolService(d *db.DB, l SymbolLookup) *SymbolService {
+func NewSymbolService(d *db.DB, l SymbolSource) *SymbolService {
 	return &SymbolService{db: d, lookup: l}
 }
 
@@ -46,6 +52,20 @@ func (s *SymbolService) Search(ctx context.Context, query string) ([]market.Sear
 		return nil, fmt.Errorf("symbol search is unavailable (%v)", err)
 	}
 	return results, nil
+}
+
+// Fundamentals returns valuation and dividend figures (P/E, EPS, yield, …)
+// for a symbol. Figures the source doesn't report are null.
+func (s *SymbolService) Fundamentals(ctx context.Context, symbol string) (market.Fundamentals, error) {
+	symbol = market.NormalizeSymbol(symbol)
+	if symbol == "" {
+		return market.Fundamentals{}, invalid("symbol is required")
+	}
+	f, err := s.lookup.Fundamentals(ctx, symbol)
+	if err != nil {
+		return market.Fundamentals{}, fmt.Errorf("fundamentals are unavailable (%v)", err)
+	}
+	return f, nil
 }
 
 // Resolve returns a symbol's metadata, verifying and saving it if it isn't

@@ -17,17 +17,25 @@ import { LotDialog } from '@/components/lot-dialog'
 import { ChangeAmount, ChangePercent, FlashPrice, MarketDot, signClass } from '@/components/market'
 import { PageHeader } from '@/components/page-header'
 import { errorMessage } from '@/lib/errors'
-import { assetClassLabel, formatCompact, formatMoney, formatNumber, formatPrice, formatSignedMoney } from '@/lib/format'
+import { assetClassLabel, formatCompact, formatDate, formatMoney, formatNumber, formatPrice, formatSignedMoney } from '@/lib/format'
 import { useQuote, useTotalValuation } from '@/lib/live'
 import { useAddWatchlistSymbol, usePortfolios, useSymbolChart, useWatchlists, type ChartRange } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { SymbolService } from '@bindings/services'
+import type { Fundamentals } from '../../bindings/trackpf/internal/market'
 
 export function SymbolPage() {
   const symbol = decodeURIComponent(useParams().symbol ?? '').toUpperCase()
   const [range, setRange] = useState<ChartRange>('1D')
   const info = useQuery({ queryKey: ['symbol-info', symbol], queryFn: () => SymbolService.Resolve(symbol), retry: false })
   const quote = useQuote(symbol)
+  const fundamentals = useQuery({
+    queryKey: ['fundamentals', symbol],
+    queryFn: () => SymbolService.Fundamentals(symbol),
+    enabled: info.data?.source === 'yahoo',
+    staleTime: 60 * 60_000,
+    retry: false,
+  })
   const chart = useSymbolChart(symbol, range)
   const total = useTotalValuation()
   const watchlists = useWatchlists()
@@ -156,6 +164,9 @@ export function SymbolPage() {
               </dl>
             </section>
           )}
+          {info.data?.source === 'yahoo' && (
+            <FundamentalsCard data={fundamentals.data} loading={fundamentals.isPending} error={fundamentals.isError} currency={currency} />
+          )}
           {position && (
             <section className="rounded-xl border bg-card p-4">
               <h2 className="mb-3 text-sm font-medium">Your position (all portfolios)</h2>
@@ -188,6 +199,51 @@ export function SymbolPage() {
         <LotDialog open onOpenChange={(o) => !o && setLotFor(null)} portfolioId={lotFor} symbol={symbol} />
       )}
     </>
+  )
+}
+
+const FUNDAMENTAL_FIGURES = ['pe', 'peg', 'beta', 'eps', 'ps', 'dividendYield', 'dividendRate'] as const
+
+function FundamentalsCard({
+  data,
+  loading,
+  error,
+  currency,
+}: {
+  data?: Fundamentals
+  loading: boolean
+  error: boolean
+  currency: string
+}) {
+  // Crypto, currencies and indexes report none of these; don't show an all-dash card.
+  if (data && FUNDAMENTAL_FIGURES.every((k) => data[k] == null) && !data.exDividendDate) return null
+  const ccy = data?.currency || currency
+  const ratio = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(2))
+  const money = (v: number | null | undefined) => (v == null ? '—' : formatMoney(v, ccy))
+  return (
+    <section className="rounded-xl border bg-card p-4">
+      <h2 className="mb-3 text-sm font-medium">Fundamentals</h2>
+      {error ? (
+        <p className="text-sm text-muted-foreground">Fundamentals are unavailable right now.</p>
+      ) : loading || !data ? (
+        <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-5" />
+          ))}
+        </div>
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          <Stat label="P/E (TTM)" value={ratio(data.pe)} />
+          <Stat label="PEG" value={ratio(data.peg)} />
+          <Stat label="EPS (TTM)" value={money(data.eps)} />
+          <Stat label="P/S (TTM)" value={ratio(data.ps)} />
+          <Stat label="Beta (5Y)" value={ratio(data.beta)} />
+          <Stat label="Dividend yield" value={data.dividendYield == null ? '—' : `${data.dividendYield.toFixed(2)}%`} />
+          <Stat label="Dividend (annual)" value={money(data.dividendRate)} />
+          <Stat label="Ex-dividend date" value={data.exDividendDate ? formatDate(data.exDividendDate) : '—'} />
+        </dl>
+      )}
+    </section>
   )
 }
 

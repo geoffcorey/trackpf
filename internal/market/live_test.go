@@ -5,9 +5,11 @@
 package market
 
 import (
+	"context"
 	"errors"
 	"log"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -138,4 +140,35 @@ func TestLiveLookup(t *testing.T) {
 	for _, r := range results {
 		t.Logf("search → %+v", r)
 	}
+}
+
+func TestLiveFundamentals(t *testing.T) {
+	l := NewLookup(nil, Endpoints{})
+	f, err := l.Fundamentals(context.Background(), "KO") // dividend-paying large cap: every figure should be present
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("KO fundamentals: %s", fmtFundamentals(f))
+	for name, v := range map[string]*float64{"P/E": f.PE, "Beta": f.Beta, "EPS": f.EPS, "P/S": f.PS, "dividend yield": f.DividendYield, "dividend": f.DividendRate} {
+		if v == nil {
+			t.Errorf("KO %s missing", name)
+		}
+	}
+	if f.PEG == nil {
+		t.Logf("KO PEG missing (Yahoo reports it only intermittently)")
+	}
+	if f.ExDividendDate == "" {
+		t.Errorf("KO ex-dividend date missing")
+	}
+}
+
+func fmtFundamentals(f Fundamentals) string {
+	v := func(p *float64) string {
+		if p == nil {
+			return "—"
+		}
+		return strconv.FormatFloat(*p, 'f', 2, 64)
+	}
+	return "PE=" + v(f.PE) + " PEG=" + v(f.PEG) + " beta=" + v(f.Beta) + " EPS=" + v(f.EPS) + " PS=" + v(f.PS) +
+		" yield=" + v(f.DividendYield) + "% div=" + v(f.DividendRate) + " " + f.Currency + " ex=" + f.ExDividendDate
 }

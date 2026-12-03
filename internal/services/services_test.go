@@ -40,6 +40,10 @@ func (f *fakeLookup) Verify(_ context.Context, symbol string) (market.SymbolInfo
 	return market.SymbolInfo{}, market.ErrSymbolNotFound
 }
 
+func (f *fakeLookup) Fundamentals(context.Context, string) (market.Fundamentals, error) {
+	return market.Fundamentals{}, nil
+}
+
 func (f *fakeLookup) Search(_ context.Context, q string, _ int) ([]market.SearchResult, error) {
 	var out []market.SearchResult
 	for _, info := range f.known {

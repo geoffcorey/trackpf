@@ -15,6 +15,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as market$0 from "../market/models.js";
 
 /**
+ * Fundamentals returns valuation and dividend figures (P/E, EPS, yield, …)
+ * for a symbol. Figures the source doesn't report are null.
+ */
+export function Fundamentals($symbol: string): $CancellablePromise<market$0.Fundamentals> {
+    return $Call.ByID(714098232, $symbol);
+}
+
+/**
  * Resolve returns a symbol's metadata, verifying and saving it if it isn't
  * known yet. Known symbols resolve offline.
  */
